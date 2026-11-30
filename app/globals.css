@@ -526,10 +526,10 @@ html:has(.tour-page) { scroll-behavior: auto; scroll-padding-top: 0; }
   .tour-area-panel { left: 20px; right: 20px; top: 34%; max-width: 330px; }
   .tour-area-panel h2 { font-size: clamp(28px, 7.5vw, 42px) !important; }
   .tour-area-panel p { color: rgb(255 255 255 / 85%); font-size: 14px; }
-  .tour-controls { left: 0; right: 0; bottom: 0; padding-inline: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .tour-controls { left: 0; right: 0; bottom: 0; padding-inline: 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
   .tour-controls > div:first-child { display: none; }
   .tour-card-rail { padding: 8px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 6px; overscroll-behavior-x: contain; }
-  .tour-checkpoint { width: clamp(144px, 40vw, 184px) !important; height: clamp(156px, 26dvh, 194px) !important; scroll-snap-align: start; }
+  .tour-checkpoint { width: clamp(108px, 29vw, 138px) !important; height: clamp(96px, 15dvh, 124px) !important; scroll-snap-align: start; border-radius: 14px !important; }
   .tour-unavailable { align-items: flex-start; padding-top: 47dvh; }
   .tour-unavailable h3 { font-size: 20px; }
   .tour-unavailable p { color: rgb(255 255 255 / 85%); font-size: 13px; }

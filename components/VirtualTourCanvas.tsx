@@ -213,8 +213,16 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
       const mapping = frameMappings[gf];
       if (!mapping) { drawDark(ctx, w, h); return; }
 
-      const img = segmentImagesRef.current[mapping.segIdx]?.[mapping.localFrameIdx];
-      if (!img?.complete || !img.naturalWidth) {
+      const siap = (m: FrameMapping | undefined): HTMLImageElement | null => {
+        const im = m ? segmentImagesRef.current[m.segIdx]?.[m.localFrameIdx] : undefined;
+        return im?.complete && im.naturalWidth ? im : null;
+      };
+      let img = siap(mapping);
+      if (!img) {
+        // Frame ini masih diunduh di latar belakang: tampilkan frame terdekat yang sudah ada (mundur dulu, lalu maju) agar tidak berkedip gelap.
+        for (let d = 1; d < frameMappings.length && !img; d++) img = siap(frameMappings[gf - d]) ?? siap(frameMappings[gf + d]);
+      }
+      if (!img) {
         const seg = segments[mapping.segIdx];
         drawDark(ctx, w, h, `${seg.id} #${mapping.localFrameIdx + 1}`);
         return;
@@ -242,56 +250,57 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
     }
   }, [drawGlobalFrame]);
 
-  // ── Preload ────────────────────────────────────────────────────────────────
+  // ── Preload progresif ──────────────────────────────────────────────────────
+  // Dulu SEMUA frame (±9 MB) harus selesai sebelum tour tampil. Kini tour dibuka begitu frame PERTAMA (batch awal) siap; sisanya diunduh
+  // berurutan di latar belakang (6 sekaligus). Frame yang belum tiba diganti frame terdekat (lihat drawGlobalFrame), lalu digambar ulang saat tiba.
+  const gambarUlangRef = useRef<() => void>(() => undefined);
+  useEffect(() => { gambarUlangRef.current = () => drawGlobalFrame(globalFrameRef.current); }, [drawGlobalFrame]);
+
   useEffect(() => {
     let cancelled = false;
 
-    const nonEmpty = segments.filter(s => s.totalFrames > 0);
-    const totalToLoad = nonEmpty.reduce((sum, s) => sum + s.totalFrames, 0);
+    const antrean: { si: number; fi: number }[] = [];
+    segments.forEach((seg, si) => { for (let fi = 0; fi < seg.totalFrames; fi++) antrean.push({ si, fi }); });
+    const total = antrean.length;
+    if (total === 0) { setLoadingState('error'); return; }
 
-    if (totalToLoad === 0) { setLoadingState('error'); return; }
-
-    // Sparse 2-D array indexed by [segIdx][localFrameIdx]
+    // Sparse 2-D array indexed by [segIdx][localFrameIdx]; dipakai bersama sejak awal (diisi seiring frame tiba)
     const images: (HTMLImageElement | undefined)[][] = segments.map(s =>
       new Array<HTMLImageElement | undefined>(Math.max(s.totalFrames, 0)).fill(undefined),
     );
+    segmentImagesRef.current = images;
 
-    let settled = 0;
-    let success = 0;
+    const PRIORITAS = Math.min(total, 6);
+    let selesaiSemua = 0;
+    let berhasil = 0;
+    let selesaiPrioritas = 0;
+    let siap = false;
+    let berikut = 0;
 
-    const onSettled = (): void => {
-      settled++;
-      if (!cancelled) setProgress(Math.round((settled / totalToLoad) * 100));
-      if (settled === totalToLoad && !cancelled) {
-        if (success === 0) {
-          setLoadingState('error');
-        } else {
-          segmentImagesRef.current = images;
-          setLoadingState('loaded');
-        }
-      }
+    const periksaSiap = (): void => {
+      if (cancelled) return;
+      if (!siap && selesaiPrioritas >= PRIORITAS && berhasil > 0) { siap = true; setLoadingState('loaded'); }
+      if (selesaiSemua === total && berhasil === 0) setLoadingState('error');
     };
 
-    for (let si = 0; si < segments.length; si++) {
-      const seg = segments[si];
-      if (seg.totalFrames <= 0) continue;
-      for (let fi = 0; fi < seg.totalFrames; fi++) {
-        const segIdx = si;
-        const frameIdx = fi;
-        const img = new Image();
-        img.onload = () => {
-          if (cancelled) return;
-          success++;
-          images[segIdx][frameIdx] = img;
-          onSettled();
-        };
-        img.onerror = () => {
-          if (cancelled) return;
-          onSettled(); // images[segIdx][frameIdx] stays undefined → placeholder
-        };
-        img.src = frameUrl(seg, frameIdx);
-      }
-    }
+    const muatBerikut = (): void => {
+      if (cancelled || berikut >= total) return;
+      const idx = berikut++;
+      const { si, fi } = antrean[idx];
+      const img = new Image();
+      const tuntas = (ok: boolean): void => {
+        if (cancelled) return;
+        selesaiSemua++;
+        if (ok) { berhasil++; images[si][fi] = img; if (siap) gambarUlangRef.current(); }
+        if (idx < PRIORITAS) { selesaiPrioritas++; setProgress(Math.round((selesaiPrioritas / PRIORITAS) * 100)); }
+        periksaSiap();
+        muatBerikut();
+      };
+      img.onload = () => tuntas(true);
+      img.onerror = () => tuntas(false); // frame gagal: tetap undefined -> diganti frame terdekat
+      img.src = frameUrl(segments[si], fi);
+    };
+    for (let k = 0; k < Math.min(6, total); k++) muatBerikut();
 
     return () => { cancelled = true; };
   }, [segments]);
@@ -535,7 +544,7 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to top, rgba(4,24,25,0.92) 0%, rgba(4,24,25,0.55) 22%, rgba(4,24,25,0.12) 52%, rgba(4,24,25,0.16) 100%)',
+              'linear-gradient(to top, rgba(4,24,25,0.85) 0%, rgba(4,24,25,0.4) 15%, rgba(4,24,25,0.08) 38%, rgba(4,24,25,0.14) 100%)',
           }}
         />
 
@@ -706,7 +715,7 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
                   )}
 
                   {/* Layer 4: text content */}
-                  <div className="absolute inset-0 z-[4] flex flex-col justify-between p-3">
+                  <div className="absolute inset-0 z-[4] flex flex-col justify-between p-2.5 md:p-3">
                     <div>
                       <span
                         className={[
@@ -731,7 +740,7 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
                       )}
                       <span
                         className={[
-                          'block text-[10px] leading-snug mb-1 transition-colors duration-300',
+                          'hidden md:block text-[10px] leading-snug mb-1 transition-colors duration-300',
                           isActive ? 'text-white/65' : 'text-white/35',
                         ].join(' ')}
                       >
