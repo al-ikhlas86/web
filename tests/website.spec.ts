@@ -144,7 +144,7 @@ test('mobile virtual tour keeps titles, checkpoints, and unavailable feedback ap
     const updatedTitle = (await page.locator('.tour-area-panel').boundingBox())!;
     expect(feedback.y >= updatedTitle.y + updatedTitle.height || feedback.x >= updatedTitle.x + updatedTitle.width).toBe(true);
     await page.screenshot({ path: `output/qa/mobile-tour-${width}.png` });
-    await page.getByRole('link', { name: 'Beranda', exact: true }).click();
+    await page.getByRole('link', { name: 'Kembali ke Beranda', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Tempat tumbuh/ })).toBeVisible();
   }
 });
@@ -165,6 +165,6 @@ test('preserved virtual tour loads frames and handles unavailable checkpoints', 
   await page.getByRole('button').filter({ hasText: 'Lorong Kelas' }).click();
   await expect(page.getByRole('heading', { name: 'Lorong Kelas', exact: true })).toBeVisible();
   await page.screenshot({ path: 'output/qa/virtual-tour-unavailable.png' });
-  await page.getByRole('link', { name: 'Beranda', exact: true }).click();
+  await page.getByRole('link', { name: 'Kembali ke Beranda', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Tempat tumbuh/ })).toBeVisible();
 });

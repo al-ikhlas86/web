@@ -17,19 +17,15 @@ const DEBUG = false;
 // 120px per frame → 1 wheel notch (~100–120px) ≈ exactly 1 frame (responsive)
 const PX_PER_FRAME = 120;
 
-const FRAME_PREFIX = 'bg';
-
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type SegmentMeta = {
+type SegmentConfig = {
   id: string;
   title: string;
   subtitle: string;
-  folder: string;
-};
-
-type SegmentConfig = SegmentMeta & {
-  /** 0 = not yet available, renders placeholder card + overlay on click */
+  /** Path frame berurutan (dari Kelola Website). Frame terakhir = frame checkpoint. */
+  frames: string[];
+  /** 0 = belum ada gambar, kartu placeholder + pesan saat diklik */
   totalFrames: number;
 };
 
@@ -41,55 +37,10 @@ type FrameMapping = {
 };
 
 export type VirtualTourCanvasProps = {
-  imagePath?: string;
-  imageExtension?: string;
+  titik: { id: string; judul: string; subjudul: string; frames: string[] }[];
 };
 
-// ─── Segment config ───────────────────────────────────────────────────────────
-// File structure: public/tour-assets/{folder}/{FRAME_PREFIX}{n}.{ext}
-// Last file in each folder = checkpoint frame (thumbnail + title reveal)
-// totalFrames is NOT listed here — it's detected at runtime via /api/tour-frames,
-// which scans the folder and reports the highest bgN file found. Just drop new
-// images into the folder and refresh; no code change needed.
-
-const SEGMENT_META: SegmentMeta[] = [
-  {
-    id: 'cp1',
-    title: 'Gerbang Utama',
-    subtitle: 'Titik awal virtual tour',
-    folder: 'cp1',
-  },
-  {
-    id: 'cp2',
-    title: 'Ruang Tata Usaha',
-    subtitle: 'Area administrasi sekolah',
-    folder: 'cp2',
-  },
-  {
-    id: 'cp3',
-    title: 'Halaman Sekolah',
-    subtitle: 'Area terbuka dan aktivitas siswa',
-    folder: 'cp3',
-  },
-  {
-    id: 'cp4',
-    title: 'Lorong Kelas',
-    subtitle: 'Akses menuju ruang pembelajaran',
-    folder: 'cp4',
-  },
-  {
-    id: 'cp5',
-    title: 'Perpustakaan',
-    subtitle: 'Area literasi dan belajar mandiri',
-    folder: 'cp5',
-  },
-  {
-    id: 'cp6',
-    title: 'Lapangan',
-    subtitle: 'Area kegiatan luar ruang',
-    folder: 'cp6',
-  },
-];
+const frameUrl = (seg: SegmentConfig, idx: number): string => withBase(seg.frames[idx] ?? '');
 
 function buildFrameMappings(segments: SegmentConfig[]): FrameMapping[] {
   const m: FrameMapping[] = [];
@@ -137,7 +88,7 @@ function drawDark(
   label?: string,
 ): void {
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#070707';
+  ctx.fillStyle = '#06191a';
   ctx.fillRect(0, 0, w, h);
   if (label) {
     ctx.save();
@@ -150,19 +101,54 @@ function drawDark(
   }
 }
 
+// ─── Layar masuk "dunia virtual" ──────────────────────────────────────────────
+// Cincin portal berputar + bintang + logo, persentase memuat; saat selesai, gerbang membesar dan memudar membuka tour.
+// Murni CSS (lihat .portal* di globals.css); prefers-reduced-motion hanya memudar.
+const BINTANG = Array.from({ length: 28 }, (_, i) => ({
+  left: `${(i * 37 + 11) % 100}%`, top: `${(i * 53 + 7) % 100}%`, tunda: `${(i % 7) * 0.45}s`, ukuran: 2 + (i % 3),
+}));
+
+function PortalMasuk({ fase, progress }: { fase: 'tampil' | 'masuk'; progress: number }) {
+  return (
+    <div className={`portal ${fase === 'masuk' ? 'portal-masuk' : ''}`} role="status" aria-live="polite" aria-label={`Memuat virtual tour ${progress} persen`}>
+      {BINTANG.map((b, i) => (
+        <span key={i} className="portal-bintang" style={{ left: b.left, top: b.top, width: b.ukuran, height: b.ukuran, animationDelay: b.tunda }} />
+      ))}
+      <div className="portal-cincin portal-r1" />
+      <div className="portal-cincin portal-r2" />
+      <div className="portal-cincin portal-r3" />
+      <div className="portal-inti">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={withBase('/favicon/favicon-96.png')} alt="" width={64} height={64} />
+      </div>
+      <div className="portal-teks">
+        <p className="portal-judul">Memasuki Virtual Tour</p>
+        <p className="portal-sub">Al Ikhlas 86</p>
+        <div className="portal-bar"><div style={{ width: `${progress}%` }} /></div>
+        <p className="portal-persen">{fase === 'masuk' ? 'Selamat datang' : `${progress}%`}</p>
+      </div>
+    </div>
+  );
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function VirtualTourCanvas({
-  imagePath = withBase('/tour-assets'),
-  imageExtension = 'webp',
-}: VirtualTourCanvasProps) {
+export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
 
   // ── State ──────────────────────────────────────────────────────────────────
-  /** Fetched once on mount from /api/tour-frames; null while the request is in flight */
-  const [frameCounts, setFrameCounts] = useState<Record<string, number> | null>(null);
   const [loadingState, setLoadingState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  /** 0-100: persentase frame yang sudah selesai dimuat (untuk layar masuk) */
+  const [progress, setProgress] = useState(0);
+  /** Animasi 'masuk dunia virtual': tampil (memuat) -> masuk (gerbang terbuka) -> selesai (dilepas dari DOM) */
+  const [intro, setIntro] = useState<'tampil' | 'masuk' | 'selesai'>('tampil');
   /** Always the last checkpoint reached — title never blanks during transition */
-  const [displaySegment, setDisplaySegment] = useState<SegmentConfig>({ ...SEGMENT_META[0], totalFrames: 0 });
+  const segments = useMemo<SegmentConfig[]>(
+    () => titik.map((t) => ({ id: t.id, title: t.judul, subtitle: t.subjudul, frames: t.frames, totalFrames: t.frames.length })),
+    [titik],
+  );
+  const [displaySegment, setDisplaySegment] = useState<SegmentConfig>(
+    () => segments[0] ?? { id: '', title: '', subtitle: '', frames: [], totalFrames: 0 },
+  );
   /** True only while the current globalFrame is the last frame of its segment */
   const [isAtCheckpoint, setIsAtCheckpoint] = useState(true);
   /** True for 1.5 s after user click/tap to temporarily show UI during transition */
@@ -191,21 +177,7 @@ export default function VirtualTourCanvas({
   /** Tracks drag state; avoids re-renders during drag */
   const drag = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
 
-  // ── Fetch frame counts (auto-detects new/replaced images in public/tour-assets) ──
-  useEffect(() => {
-    let cancelled = false;
-    fetch(withBase('/api/tour-frames'), { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => { if (!cancelled) setFrameCounts(data.frames ?? {}); })
-      .catch(() => { if (!cancelled) setFrameCounts({}); });
-    return () => { cancelled = true; };
-  }, []);
-
   // ── Derived ────────────────────────────────────────────────────────────────
-  const segments = useMemo<SegmentConfig[]>(() => {
-    if (!frameCounts) return [];
-    return SEGMENT_META.map((s) => ({ ...s, totalFrames: frameCounts[s.folder] ?? 0 }));
-  }, [frameCounts]);
   const frameMappings = useMemo<FrameMapping[]>(() => buildFrameMappings(segments), [segments]);
   // Section height: 100vh (sticky area) + scrollable range
   // scrollable range = (frames - 1) * PX_PER_FRAME → each frame costs exactly PX_PER_FRAME px
@@ -244,13 +216,13 @@ export default function VirtualTourCanvas({
       const img = segmentImagesRef.current[mapping.segIdx]?.[mapping.localFrameIdx];
       if (!img?.complete || !img.naturalWidth) {
         const seg = segments[mapping.segIdx];
-        drawDark(ctx, w, h, `${seg.folder}/${FRAME_PREFIX}${mapping.localFrameIdx + 1}.${imageExtension}`);
+        drawDark(ctx, w, h, `${seg.id} #${mapping.localFrameIdx + 1}`);
         return;
       }
 
       drawImageCover(ctx, img, w, h);
     },
-    [imageExtension, frameMappings, segments],
+    [frameMappings, segments],
   );
 
   // ── resizeCanvas ───────────────────────────────────────────────────────────
@@ -272,7 +244,6 @@ export default function VirtualTourCanvas({
 
   // ── Preload ────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!frameCounts) return; // still waiting on /api/tour-frames
     let cancelled = false;
 
     const nonEmpty = segments.filter(s => s.totalFrames > 0);
@@ -290,6 +261,7 @@ export default function VirtualTourCanvas({
 
     const onSettled = (): void => {
       settled++;
+      if (!cancelled) setProgress(Math.round((settled / totalToLoad) * 100));
       if (settled === totalToLoad && !cancelled) {
         if (success === 0) {
           setLoadingState('error');
@@ -317,12 +289,21 @@ export default function VirtualTourCanvas({
           if (cancelled) return;
           onSettled(); // images[segIdx][frameIdx] stays undefined → placeholder
         };
-        img.src = `${imagePath}/${seg.folder}/${FRAME_PREFIX}${frameIdx + 1}.${imageExtension}`;
+        img.src = frameUrl(seg, frameIdx);
       }
     }
 
     return () => { cancelled = true; };
-  }, [frameCounts, segments, imagePath, imageExtension]);
+  }, [segments]);
+
+  // ── Animasi masuk: gerbang terbuka sesaat setelah semua frame siap ────────────
+  useEffect(() => {
+    if (loadingState === 'error') { setIntro('selesai'); return; }
+    if (loadingState !== 'loaded') return;
+    setIntro('masuk');
+    const t = setTimeout(() => setIntro('selesai'), 1300);
+    return () => clearTimeout(t);
+  }, [loadingState]);
 
   // ── ScrollTrigger ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -360,8 +341,8 @@ export default function VirtualTourCanvas({
         if (DEBUG && debugRef.current) {
           const seg = segments[mapping.segIdx];
           debugRef.current.textContent =
-            `${seg.folder} | f ${mapping.localFrameIdx + 1}/${seg.totalFrames}` +
-            ` | ${seg.folder}/${FRAME_PREFIX}${mapping.localFrameIdx + 1}.${imageExtension}` +
+            `${seg.id} | f ${mapping.localFrameIdx + 1}/${seg.totalFrames}` +
+            ` | ${frameUrl(seg, mapping.localFrameIdx)}` +
             ` | at:${atCP} | ui:${atCP || isCardsRevealedRef.current}`;
         }
 
@@ -382,7 +363,7 @@ export default function VirtualTourCanvas({
       window.removeEventListener('resize', resizeCanvas);
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     };
-  }, [loadingState, drawGlobalFrame, resizeCanvas, imageExtension, frameMappings, segments]);
+  }, [loadingState, drawGlobalFrame, resizeCanvas, frameMappings, segments]);
 
   // ── handleSegmentClick ─────────────────────────────────────────────────────
   const handleSegmentClick = useCallback(
@@ -495,24 +476,8 @@ export default function VirtualTourCanvas({
   // ─────────────────────────────────────────────────────────────────────────
   if (loadingState === 'loading') {
     return (
-      <section
-        style={{ height: `calc(100vh + ${scrollExtraPx}px)` }}
-        className="relative bg-zinc-950"
-      >
-        <div className="tour-viewport sticky top-0 h-screen w-full flex items-center justify-center">
-          <div className="text-center space-y-6">
-            <p className="text-white/30 text-xs tracking-[0.45em] uppercase">
-              Menyiapkan Virtual Tour
-            </p>
-            {/* Shimmer loading bar */}
-            <div className="w-48 h-px bg-white/10 mx-auto relative overflow-hidden">
-              <div className="loading-shimmer absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent" />
-            </div>
-            <p className="text-white/15 text-[10px] tracking-[0.35em] uppercase">
-              Harap tunggu sebentar
-            </p>
-          </div>
-        </div>
+      <section style={{ height: '100vh' }} className="relative bg-[#06191a]">
+        <PortalMasuk fase="tampil" progress={progress} />
       </section>
     );
   }
@@ -523,20 +488,15 @@ export default function VirtualTourCanvas({
   if (loadingState === 'error') {
     return (
       <section
-        className="relative bg-zinc-950 flex items-center justify-center"
+        className="relative bg-[#06191a] flex items-center justify-center"
         style={{ minHeight: '100vh' }}
       >
         <div className="text-center px-8 max-w-lg space-y-6">
-          <div className="w-10 h-px bg-amber-400/40 mx-auto" />
+          <div className="w-10 h-px bg-[#ffc43d]/40 mx-auto" />
           <h2 className="text-white text-3xl font-bold">Aset Tidak Tersedia</h2>
           <p className="text-white/40 text-sm leading-relaxed">
-            Tidak ada gambar yang berhasil dimuat. Tambahkan file ke folder segment:
+            Virtual tour belum memiliki gambar. Admin dapat menambahkan frame lewat menu Kelola Website.
           </p>
-          <div className="bg-white/[0.04] border border-white/10 rounded-2xl px-6 py-5 text-left font-mono text-sm text-white/60 space-y-1">
-            <p>{imagePath}/cp1/bg1.{imageExtension}</p>
-            <p>{imagePath}/cp2/bg1.{imageExtension}</p>
-            <p className="text-white/25">...</p>
-          </div>
         </div>
       </section>
     );
@@ -547,6 +507,7 @@ export default function VirtualTourCanvas({
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <section ref={sectionRef} style={{ height: `calc(100vh + ${scrollExtraPx}px)` }} className="relative">
+      {intro !== 'selesai' && <PortalMasuk fase={intro === 'masuk' ? 'masuk' : 'tampil'} progress={progress} />}
       <div
         className="tour-viewport sticky top-0 h-screen w-full overflow-hidden"
         onClick={revealCards}
@@ -564,14 +525,14 @@ export default function VirtualTourCanvas({
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to right, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.48) 32%, rgba(0,0,0,0.12) 60%, rgba(0,0,0,0) 100%)',
+              'linear-gradient(to right, rgba(4,24,25,0.82) 0%, rgba(4,24,25,0.48) 32%, rgba(4,24,25,0.12) 60%, rgba(4,24,25,0) 100%)',
           }}
         />
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 22%, rgba(0,0,0,0.12) 52%, rgba(0,0,0,0.16) 100%)',
+              'linear-gradient(to top, rgba(4,24,25,0.92) 0%, rgba(4,24,25,0.55) 22%, rgba(4,24,25,0.12) 52%, rgba(4,24,25,0.16) 100%)',
           }}
         />
 
@@ -589,7 +550,7 @@ export default function VirtualTourCanvas({
         {emptySegmentMsg && (
           <div className="tour-unavailable absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
             <div className="text-center space-y-3 px-8 max-w-sm">
-              <div className="w-8 h-px bg-amber-400/50 mx-auto" />
+              <div className="w-8 h-px bg-[#ffc43d]/50 mx-auto" />
               <h3 className="text-white text-2xl font-bold">{emptySegmentMsg}</h3>
               <p className="text-white/40 text-sm">
                 Aset virtual tour area ini belum tersedia.
@@ -610,8 +571,8 @@ export default function VirtualTourCanvas({
           ].join(' ')}
         >
           <div className="flex items-center gap-3 mb-4">
-            <span className="w-7 h-px bg-amber-400 flex-shrink-0" />
-            <span className="text-amber-400/85 text-[10px] md:text-xs tracking-[0.3em] uppercase font-medium select-none">
+            <span className="w-7 h-px bg-[#ffc43d] flex-shrink-0" />
+            <span className="text-[#ffc43d]/85 text-[10px] md:text-xs tracking-[0.3em] uppercase font-medium select-none">
               Sedang Menjelajahi
             </span>
           </div>
@@ -650,7 +611,7 @@ export default function VirtualTourCanvas({
             </span>
             <div className="flex-1 h-px bg-white/10 relative overflow-hidden">
               <div
-                className="absolute inset-y-0 left-0 bg-amber-400/55 transition-all duration-500 ease-out"
+                className="absolute inset-y-0 left-0 bg-[#ffc43d]/55 transition-all duration-500 ease-out"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -675,9 +636,7 @@ export default function VirtualTourCanvas({
               const hasFrames = seg.totalFrames > 0;
               const isActive = seg.id === displaySegment.id && isAtCheckpoint;
               // Thumbnail = last frame of the segment (the checkpoint arrival frame)
-              const thumbSrc = hasFrames
-                ? `${imagePath}/${seg.folder}/${FRAME_PREFIX}${seg.totalFrames}.${imageExtension}`
-                : null;
+              const thumbSrc = hasFrames ? frameUrl(seg, seg.totalFrames - 1) : null;
 
               return (
                 <button
@@ -691,7 +650,7 @@ export default function VirtualTourCanvas({
                   aria-label={`Pergi ke ${seg.title}`}
                   className={[
                     'tour-checkpoint relative flex-shrink-0 rounded-2xl overflow-hidden cursor-pointer select-none',
-                    'focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60',
+                    'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc43d]/60',
                     'transition-all duration-500 ease-out',
                     isActive
                       ? 'scale-[1.04] shadow-2xl shadow-black/80 ring-1 ring-white/35'
@@ -704,7 +663,7 @@ export default function VirtualTourCanvas({
                   }}
                 >
                   {/* Layer 0: dark background (always visible) */}
-                  <div className="absolute inset-0 bg-zinc-900 z-0" />
+                  <div className="absolute inset-0 bg-[#0b2a2b] z-0" />
 
                   {/* Layer 1: thumbnail — last frame of segment */}
                   {thumbSrc && (
@@ -734,7 +693,7 @@ export default function VirtualTourCanvas({
                     className="absolute inset-0 z-[2]"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.18) 100%)',
+                        'linear-gradient(to top, rgba(4,24,25,0.95) 0%, rgba(4,24,25,0.55) 45%, rgba(4,24,25,0.18) 100%)',
                     }}
                   />
 
@@ -749,13 +708,13 @@ export default function VirtualTourCanvas({
                       <span
                         className={[
                           'block w-5 h-px mb-2 transition-colors duration-300',
-                          isActive ? 'bg-amber-400' : 'bg-white/30',
+                          isActive ? 'bg-[#ffc43d]' : 'bg-white/30',
                         ].join(' ')}
                       />
                       <span
                         className={[
                           'text-[10px] font-mono tabular-nums transition-colors duration-300',
-                          isActive ? 'text-amber-400' : 'text-white/35',
+                          isActive ? 'text-[#ffc43d]' : 'text-white/35',
                         ].join(' ')}
                       >
                         {String(idx + 1).padStart(2, '0')}

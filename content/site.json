@@ -203,6 +203,77 @@
     }
   ],
   "pengurus": [],
+  "tour": {
+    "titik": [
+      {
+        "id": "cp1",
+        "judul": "Gerbang Utama",
+        "subjudul": "Titik awal virtual tour",
+        "frames": [
+          "/tour-assets/cp1/bg1.webp"
+        ]
+      },
+      {
+        "id": "cp2",
+        "judul": "Ruang Tata Usaha",
+        "subjudul": "Area administrasi sekolah",
+        "frames": [
+          "/tour-assets/cp2/bg1.webp",
+          "/tour-assets/cp2/bg2.webp",
+          "/tour-assets/cp2/bg3.webp",
+          "/tour-assets/cp2/bg4.webp",
+          "/tour-assets/cp2/bg5.webp",
+          "/tour-assets/cp2/bg6.webp",
+          "/tour-assets/cp2/bg7.webp",
+          "/tour-assets/cp2/bg8.webp",
+          "/tour-assets/cp2/bg9.webp",
+          "/tour-assets/cp2/bg10.webp",
+          "/tour-assets/cp2/bg11.webp",
+          "/tour-assets/cp2/bg12.webp",
+          "/tour-assets/cp2/bg13.webp",
+          "/tour-assets/cp2/bg14.webp",
+          "/tour-assets/cp2/bg15.webp",
+          "/tour-assets/cp2/bg16.webp"
+        ]
+      },
+      {
+        "id": "cp3",
+        "judul": "Halaman Sekolah",
+        "subjudul": "Area terbuka dan aktivitas siswa",
+        "frames": [
+          "/tour-assets/cp3/bg1.webp",
+          "/tour-assets/cp3/bg2.webp",
+          "/tour-assets/cp3/bg3.webp",
+          "/tour-assets/cp3/bg4.webp",
+          "/tour-assets/cp3/bg5.webp",
+          "/tour-assets/cp3/bg6.webp",
+          "/tour-assets/cp3/bg7.webp",
+          "/tour-assets/cp3/bg8.webp",
+          "/tour-assets/cp3/bg9.webp",
+          "/tour-assets/cp3/bg10.webp",
+          "/tour-assets/cp3/bg11.webp"
+        ]
+      },
+      {
+        "id": "cp4",
+        "judul": "Lorong Kelas",
+        "subjudul": "Akses menuju ruang pembelajaran",
+        "frames": []
+      },
+      {
+        "id": "cp5",
+        "judul": "Perpustakaan",
+        "subjudul": "Area literasi dan belajar mandiri",
+        "frames": []
+      },
+      {
+        "id": "cp6",
+        "judul": "Lapangan",
+        "subjudul": "Area kegiatan luar ruang",
+        "frames": []
+      }
+    ]
+  },
   "teks": {
     "hero": {
       "eyebrow": "YAYASAN AL IKHLAS 86",

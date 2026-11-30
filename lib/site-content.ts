@@ -55,6 +55,8 @@ export const siteContentSchema = z.object({
   socials: z.array(z.object({ label: text, url: httpsLink })).max(6),
   faq: z.array(z.object({ q: text, a: z.string().min(1).max(1000) })).max(12).default([]),
   pengurus: z.array(z.object({ id: text, nama: text, jabatan: text, deskripsi: z.string().max(600), foto: imageSource })).max(20).default([]),
+  // Virtual Tour (dikelola dari Kelola Website): tiap titik = urutan frame gambar. Path frame berada di /tour/<titik>/ atau /tour-assets/.
+  tour: z.object({ titik: z.array(z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/), judul: baris, subjudul: z.string().max(300), frames: z.array(imageSource.refine(Boolean)).max(80) })).max(12) }).default({ titik: [] }),
   teks: teksSchema,
 });
 
@@ -63,6 +65,7 @@ export type Education = SiteContent['education'][number];
 export type Program = SiteContent['programs'][number];
 export type Teks = SiteContent['teks'];
 export type Faq = SiteContent['faq'][number];
+export type TitikTour = SiteContent['tour']['titik'][number];
 export type Pengurus = SiteContent['pengurus'][number];
 export type Article = SiteContent['articles'][number];
 
