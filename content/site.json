@@ -173,11 +173,11 @@
     "email": "sdit@yayasanalikhlas86.sch.id",
     "emailTkit": "tkit@yayasanalikhlas86.sch.id",
     "whatsapp": "628993290401",
+    "whatsappTk": "62895335999919",
     "registrationUrl": "https://app.yayasanalikhlas86.sch.id/mobile-api/api/public/psb",
     "mapUrl": "https://www.google.com/maps/search/?api=1&query=SDIT+Al+Ikhlas+Jakasetia+Bekasi",
     "lokasiSingkat": "Jakasetia, Bekasi Selatan",
-    "namaKontak": "Administrasi SDIT Al Ikhlas",
-    "whatsappTk": "62895335999919"
+    "namaKontak": "Administrasi SDIT Al Ikhlas"
   },
   "socials": [],
   "faq": [
@@ -258,18 +258,6 @@
         "id": "cp4",
         "judul": "Lorong Kelas",
         "subjudul": "Akses menuju ruang pembelajaran",
-        "frames": []
-      },
-      {
-        "id": "cp5",
-        "judul": "Perpustakaan",
-        "subjudul": "Area literasi dan belajar mandiri",
-        "frames": []
-      },
-      {
-        "id": "cp6",
-        "judul": "Lapangan",
-        "subjudul": "Area kegiatan luar ruang",
         "frames": []
       }
     ]
@@ -366,10 +354,6 @@
       "judul": "Sekolah Islam Terpadu\nAl Ikhlas 86",
       "slogan": "Bersama dalam pendidikan.\nBertumbuh dalam kebaikan."
     },
-    "faq": {
-      "judul": "Pertanyaan yang Sering Diajukan",
-      "deskripsi": "Jawaban singkat untuk hal yang paling sering ditanyakan tentang Al Ikhlas 86."
-    },
     "pendaftaranHalaman": {
       "judulAlur": "Alur pendaftaran online",
       "langkah": [
@@ -395,6 +379,10 @@
         }
       ],
       "judulJenjang": "Jenjang yang dibuka"
+    },
+    "faq": {
+      "judul": "Pertanyaan yang Sering Diajukan",
+      "deskripsi": "Jawaban singkat untuk hal yang paling sering ditanyakan tentang Al Ikhlas 86."
     }
   }
 }
