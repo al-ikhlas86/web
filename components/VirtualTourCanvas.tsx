@@ -357,8 +357,11 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
     });
 
     window.addEventListener('resize', resizeCanvas);
+    // Tinggi section baru final setelah render selesai: ukur ulang agar awal/akhir gulir tepat (tanpa ini gulir tidak menggerakkan frame).
+    const segarkan = requestAnimationFrame(() => ScrollTrigger.refresh());
 
     return () => {
+      cancelAnimationFrame(segarkan);
       st.kill();
       window.removeEventListener('resize', resizeCanvas);
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
@@ -476,7 +479,7 @@ export default function VirtualTourCanvas({ titik }: VirtualTourCanvasProps) {
   // ─────────────────────────────────────────────────────────────────────────
   if (loadingState === 'loading') {
     return (
-      <section style={{ height: '100vh' }} className="relative bg-[#06191a]">
+      <section style={{ height: `calc(100vh + ${scrollExtraPx}px)` }} className="relative bg-[#06191a]">
         <PortalMasuk fase="tampil" progress={progress} />
       </section>
     );
