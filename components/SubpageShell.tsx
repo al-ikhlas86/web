@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { SiteContent } from '@/lib/site-content';
 import { daftarEmail, kontakDari, type Terpadu } from '@/lib/katalog-tipe';
 import SubpageHeader from '@/components/SubpageHeader';
@@ -31,7 +32,7 @@ export default function SubpageShell({ content, children }: { content: SiteConte
             ))}
           </div>
         </div>
-        <div className="container footer-bottom"><small>© 2026 Yayasan Al Ikhlas 86. Seluruh hak cipta dilindungi.</small></div>
+        <div className="container footer-bottom"><small>© 2026 Yayasan Al Ikhlas 86. Seluruh hak cipta dilindungi. <Link href="/privasi/">Kebijakan Privasi</Link></small></div>
       </footer>
     </>
   );
