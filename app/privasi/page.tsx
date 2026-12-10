@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: { title: 'Kebijakan Privasi Al Ikhlas 86', description: 'Data yang dikumpulkan layanan digital Yayasan Al Ikhlas 86 dan cara melindunginya.', url: `${SITE_URL}/privasi/`, type: 'website' },
 };
 
-const TERAKHIR = '27 November 2026';
+const TERAKHIR = '10 Desember 2026';
 
 export default async function HalamanPrivasi() {
   const c = await getSiteTerpadu();
@@ -25,14 +25,20 @@ export default async function HalamanPrivasi() {
         <h2 className="daftar-judul">Data yang kami kumpulkan</h2>
         <ul className="daftar-jenjang">
           <li><strong>Pendaftaran siswa baru</strong><span>Nama orang tua/wali, nama calon siswa, alamat email, nomor WhatsApp, isian formulir pendaftaran, dan berkas yang Anda unggah (mis. akta kelahiran, kartu keluarga).</span></li>
-          <li><strong>Aplikasi layanan sekolah</strong><span>Data akun dan data akademik/administrasi yang diperlukan sekolah untuk menjalankan layanan kepada siswa, orang tua, guru, dan pegawai.</span></li>
+          <li><strong>Aplikasi layanan sekolah: akun</strong><span>Nama, nomor telepon, alamat email (bila ada), dan identitas akun pengguna (orang tua, guru, pegawai) yang terdaftar di sekolah.</span></li>
+          <li><strong>Aplikasi layanan sekolah: data akademik dan administrasi</strong><span>Data yang diperlukan sekolah untuk menjalankan layanan, misalnya presensi, jadwal, tugas dan materi, nilai raport, tagihan dan riwayat pembayaran siswa, serta aduan.</span></li>
+          <li><strong>Foto dan berkas</strong><span>Foto profil, foto wajah dan data pengenalan wajah untuk presensi (hanya bila Anda atau sekolah mendaftarkannya), serta berkas yang Anda unggah, misalnya lampiran tugas.</span></li>
+          <li><strong>Lokasi</strong><span>Lokasi perangkat hanya saat Anda memakai fitur presensi berbasis lokasi. Aplikasi tidak melacak lokasi di latar belakang.</span></li>
+          <li><strong>Komentar dan pesan</strong><span>Komentar pada berita dan tugas serta aduan yang Anda kirim lewat aplikasi.</span></li>
+          <li><strong>Notifikasi</strong><span>Pengenal perangkat (token notifikasi) agar pemberitahuan dari sekolah dapat dikirim ke perangkat Anda.</span></li>
+          <li><strong>Izin di perangkat</strong><span>Kamera (scan kode dan pendaftaran wajah), lokasi (presensi), dan notifikasi. Semuanya dapat Anda cabut kapan saja lewat pengaturan perangkat.</span></li>
           <li><strong>Akun Google pengirim email</strong><span>Admin sekolah dapat menghubungkan satu akun Google agar sistem dapat mengirim email pemberitahuan. Izin yang diminta hanya &quot;mengirim email&quot;. Kami tidak membaca, menyimpan, atau mengakses isi kotak masuk maupun kontak akun tersebut.</span></li>
         </ul>
 
         <h2 className="daftar-judul">Untuk apa data dipakai</h2>
         <ul className="daftar-jenjang">
           <li><strong>Memproses pendaftaran dan layanan</strong><span>Memverifikasi pendaftaran, menghubungi orang tua, mengirim Key formulir, tanda pembayaran, jadwal, dan pengumuman penerimaan siswa baru.</span></li>
-          <li><strong>Tidak dijual atau dibagikan</strong><span>Data tidak dijual dan tidak diberikan kepada pihak ketiga untuk kepentingan iklan atau pemasaran. Data hanya dapat dilihat petugas sekolah yang berwenang pada jenjang terkait.</span></li>
+          <li><strong>Tidak dijual atau dibagikan</strong><span>Data tidak dijual dan tidak diberikan kepada pihak ketiga untuk kepentingan iklan atau pemasaran. Data hanya dapat dilihat petugas sekolah yang berwenang pada jenjang terkait. Aplikasi tidak menampilkan iklan. Penyedia infrastruktur (server, penyimpanan berkas, dan notifikasi) hanya memproses data atas nama kami.</span></li>
         </ul>
 
         <h2 className="daftar-judul">Perlindungan dan penyimpanan</h2>
@@ -42,7 +48,7 @@ export default async function HalamanPrivasi() {
         </ul>
 
         <h2 className="daftar-judul">Hak Anda</h2>
-        <p className="daftar-catatan">Anda dapat meminta untuk melihat, memperbaiki, atau menghapus data Anda dengan menghubungi administrasi sekolah melalui halaman Kontak. Izin akun Google yang diberikan dapat dicabut kapan saja di myaccount.google.com/permissions.</p>
+        <p className="daftar-catatan">Anda dapat meminta untuk melihat, memperbaiki, atau menghapus data Anda (termasuk foto wajah, tanpa menghapus seluruh akun) dengan menghubungi administrasi sekolah melalui halaman Kontak atau email support@yayasanalikhlas86.sch.id. Izin akun Google yang diberikan dapat dicabut kapan saja di myaccount.google.com/permissions.</p>
 
         <h2 className="daftar-judul">Kontak</h2>
         <p className="daftar-catatan">Yayasan Al Ikhlas 86, Jakasetia, Bekasi Selatan. Pertanyaan tentang kebijakan ini dapat disampaikan melalui halaman <a href="/#kontak">Kontak</a> atau tombol &quot;Hubungi administrasi&quot; di halaman <a href="/pendaftaran/">Pendaftaran</a>.</p>
