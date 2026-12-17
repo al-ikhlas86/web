@@ -685,6 +685,17 @@ html:has(.tour-page) { scroll-behavior: auto; scroll-padding-top: 0; }
 .article-text p + p { margin-top: 16px; }
 .article-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 26px; }
 .article-gallery img { width: 100%; height: 170px; object-fit: cover; border-radius: 8px; background: var(--mint); }
+.foto-klik { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.foto-klik:focus-visible { outline: 3px solid var(--teal, #0f766e); outline-offset: 2px; }
+.foto-layar { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .92); }
+.foto-layar > img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.foto-tutup, .foto-panah { position: absolute; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .18); color: #fff; cursor: pointer; font-size: 30px; line-height: 1; }
+.foto-tutup:hover, .foto-panah:hover { background: rgba(255, 255, 255, .34); }
+.foto-tutup { top: 14px; right: 14px; width: 42px; height: 42px; }
+.foto-panah { top: 50%; width: 46px; height: 46px; margin-top: -23px; }
+.foto-kiri { left: 14px; }
+.foto-kanan { right: 14px; }
+.foto-nomor { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; }
 .article-links { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; font-size: 12px; word-break: break-all; }
 .article-links a { color: var(--teal-dark); text-decoration: underline; }
 .article-foot { margin-top: 36px; }
