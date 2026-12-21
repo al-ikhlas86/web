@@ -31,7 +31,7 @@ test('tanpa snapshot: situs memakai site.json apa adanya (SD/TK seperti sebelumn
 
 test('katalog baru (SMP) otomatis jadi kartu jenjang; kartu TK/SD memakai teks site.json; urutan mengikuti katalog; pengurus tidak jadi jenjang', () => {
   const t = tipe.terapkanKatalog(content, snap([
-    K('TK', 'TK & Playground', 'pendidikan', { label: 'Admin TK', whatsapp: '62895335999919', email: 'tk@x.id' }),
+    K('TK', 'TK & Playgroup', 'pendidikan', { label: 'Admin TK', whatsapp: '62895335999919', email: 'tk@x.id' }),
     K('SD', 'Sekolah Dasar', 'pendidikan', { label: 'Admin SD', whatsapp: '628993290401', email: '' }),
     K('SMP', 'SMP Al Ikhlas', 'pendidikan', null),
     K('YYS', 'Yayasan', 'pengurus', { label: 'Sekretariat', whatsapp: '', email: 'yys@x.id' }),
@@ -85,17 +85,17 @@ test('snapshot dari jaringan divalidasi ketat: kode/jenis/kontak buruk dibuang, 
 
 test('kontak katalog belum diisi Admin IT: TIDAK tampil (tanpa cadangan nomor lama); hanya yang sudah diisi', () => {
   const kontak = { label: 'Admin SD', whatsapp: '628111111111', email: '' };
-  const t = tipe.terapkanKatalog(content, snap([K('SD', 'Sekolah Dasar', 'pendidikan', kontak), K('TK', 'TK & Playground'), K('SMP', 'SMP')]));
+  const t = tipe.terapkanKatalog(content, snap([K('SD', 'Sekolah Dasar', 'pendidikan', kontak), K('TK', 'TK & Playgroup'), K('SMP', 'SMP')]));
   eq(t.kontakKatalog.map((k) => k.kode), ['SD'], 'TK dan SMP belum diisi: tidak tampil');
   assert.equal(t.kontakKatalog[0].nama, 'Sekolah Dasar'); assert.equal(t.kontakKatalog[0].whatsapp, '628111111111');
-  const tanpa = tipe.terapkanKatalog(content, snap([K('SD', 'Sekolah Dasar'), K('TK', 'TK & Playground')]));
+  const tanpa = tipe.terapkanKatalog(content, snap([K('SD', 'Sekolah Dasar'), K('TK', 'TK & Playgroup')]));
   eq(tanpa.kontakKatalog, [], 'tak satu pun katalog punya kontak: kosong (halaman memakai telepon/email umum yayasan), bukan nomor lama site.json');
   eq(tipe.daftarEmail(tanpa), [content.contact.email], 'email umum yayasan tetap tersedia untuk mailto');
   eq(tipe.terapkanKatalog(content, null).kontakKatalog.map((k) => k.kode), ['SD', 'TK'], 'data katalog dari backend tidak tersedia sama sekali: cadangan site.json');
 });
 
 test('penyaring per katalog: pilihan = katalog pendidikan terdaftar (urutan Admin IT), isi tanpa katalog muncul di semua pilihan', () => {
-  const t = tipe.terapkanKatalog(content, snap([K('TK', 'TK & Playground'), K('SD', 'Sekolah Dasar'), K('YYS', 'Yayasan Usaha', 'pengurus')]));
+  const t = tipe.terapkanKatalog(content, snap([K('TK', 'TK & Playgroup'), K('SD', 'Sekolah Dasar'), K('YYS', 'Yayasan Usaha', 'pengurus')]));
   eq(tipe.katalogPendidikan(t).map((k) => k.kode), ['TK', 'SD'], 'pengurus tidak jadi pilihan; urutan mengikuti Admin IT, walau belum ada isinya');
   assert.equal(tipe.cocokKatalog('SD', 'SD'), true);
   assert.equal(tipe.cocokKatalog('SD', 'TK'), false, 'artikel SD tidak muncul di pilihan TK');
